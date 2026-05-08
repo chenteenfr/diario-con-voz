@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Diario de Voz</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: #1a1714;
+    color: #e8ddd0;
+    font-family: Georgia, 'Times New Roman', serif;
+    min-height: 100vh;
+    max-width: 420px;
+    margin: 0 auto;
+    overscroll-behavior: none;
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(26,23,20,0.97);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 20px 20px 14px;
+    border-bottom: 1px solid rgba(200,184,162,0.12);
+  }
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; }
+  .header-label { font-size: 11px; letter-spacing: 3px; color: #9a8878; text-transform: uppercase; margin-bottom: 4px; }
+  h1 { font-size: 26px; font-weight: 400; font-style: italic; color: #e8ddd0; }
+  #search-btn { background: none; border: none; cursor: pointer; color: #9a8878; padding: 6px; }
+  #search-wrap { display: none; margin-top: 12px; position: relative; }
+  #search-wrap.visible { display: block; }
+  #search-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #9a8878; }
+  #search-input {
+    width: 100%; padding: 10px 12px 10px 36px;
+    background: rgba(200,184,162,0.08);
+    border: 1px solid rgba(200,184,162,0.15);
+    border-radius: 10px; color: #e8ddd0; font-size: 15px;
+    outline: none; font-family: inherit;
+  }
+  #search-input::placeholder { color: #5a4d42; }
+  main { padding: 12px 0 160px; }
+  .empty { text-align: center; padding: 70px 32px; color: #6a5d52; }
+  .empty-icon { font-size: 44px; margin-bottom: 16px; }
+  .empty p { font-size: 16px; line-height: 1.7; font-style: italic; }
+  .date-header { padding: 20px 20px 8px; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #7a6d62; }
+  .entry {
+    margin: 0 14px 12px;
+    background: rgba(200,184,162,0.06);
+    border: 1px solid rgba(200,184,162,0.1);
+    border-radius: 14px; padding: 14px;
+    animation: fadeIn 0.3s ease;
+  }
+  .entry-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .entry-time { font-size: 12px; color: #9a8878; letter-spacing: 1px; }
+  .entry-actions { display: flex; gap: 8px; }
+  .icon-btn { background: none; border: none; cursor: pointer; color: #7a6d62; padding: 4px; line-height: 0; }
+  .player { display: flex; align-items: center; gap: 10px; background: rgba(200,184,162,0.08); border-radius: 10px; padding: 10px 12px; }
+  .play-btn {
+    width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(200,184,162,0.15); border: none; cursor: pointer;
+    color: #c8b8a2; display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s, color 0.2s;
+  }
+  .play-btn.active { background: #c8a882; color: #1a1714; }
+  .player-mid { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .progress-bar { height: 3px; background: rgba(200,184,162,0.15); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #c8a882; border-radius: 2px; width: 0%; transition: width 0.1s linear; }
+  .entry-duration { font-size: 12px; color: #7a6d62; flex-shrink: 0; letter-spacing: 0.5px; }
+  .entry-note { margin-top: 10px; font-size: 14px; color: #c0b0a0; line-height: 1.6; font-style: italic; }
+  .edit-area {
+    width: 100%; background: rgba(200,184,162,0.08);
+    border: 1px solid rgba(200,184,162,0.2);
+    border-radius: 8px; padding: 10px; color: #e8ddd0;
+    font-size: 14px; resize: none; outline: none;
+    font-family: inherit; line-height: 1.5; margin-top: 10px;
+  }
+  .edit-area::placeholder { color: #5a4d42; }
+  .edit-btns { display: flex; gap: 8px; margin-top: 8px; }
+  .btn-save {
+    flex: 1; padding: 8px; border-radius: 8px;
+    background: rgba(200,184,162,0.15); border: 1px solid rgba(200,184,162,0.2);
+    color: #c8b8a2; cursor: pointer; font-size: 13px; font-family: inherit;
+  }
+  .btn-cancel {
+    padding: 8px 16px; border-radius: 8px;
+    background: none; border: 1px solid rgba(200,184,162,0.1);
+    color: #7a6d62; cursor: pointer; font-size: 13px; font-family: inherit;
+  }
+  #panel {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 420px;
+    background: rgba(26,23,20,0.97);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(200,184,162,0.1);
+    padding: 14px 20px 34px;
+    z-index: 20;
+  }
+  #note-input {
+    width: 100%; padding: 10px 14px;
+    background: rgba(200,184,162,0.06);
+    border: 1px solid rgba(200,184,162,0.1);
+    border-radius: 10px; color: #e8ddd0; font-size: 14px;
+    resize: none; outline: none; font-family: inherit; line-height: 1.5;
+    display: block; margin-bottom: 12px;
+  }
+  #note-input::placeholder { color: #5a4d42; }
+  #rec-status { text-align: center; margin-bottom: 14px; color: #c8a882; font-size: 14px; letter-spacing: 1px; display: none; }
+  .rec-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e07070; margin-right: 8px; animation: blink 1s infinite; }
+  .mic-wrap { display: flex; justify-content: center; }
+  #mic-btn {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #d4b48e, #a8886a);
+    border: none; cursor: pointer; color: #1a1714;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 24px rgba(200,168,130,0.35);
+    transition: transform 0.15s, box-shadow 0.15s;
+    -webkit-user-select: none; user-select: none;
+  }
+  #mic-btn.recording {
+    background: radial-gradient(circle at 40% 35%, #e08080, #c05050);
+    box-shadow: 0 0 0 10px rgba(224,112,112,0.15), 0 0 0 20px rgba(224,112,112,0.07);
+    transform: scale(1.08);
+  }
+  #mic-hint { text-align: center; font-size: 11px; color: #5a4d42; margin-top: 10px; letter-spacing: 1.5px; text-transform: uppercase; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-row">
+    <div>
+      <div class="header-label">mi diario</div>
+      <h1>Notas de voz</h1>
+    </div>
+    <button id="search-btn" onclick="toggleSearch()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+    </button>
+  </div>
+  <div id="search-wrap">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <input id="search-input" type="text" placeholder="Buscar en tus notas..." oninput="renderEntries()">
+  </div>
+</header>
+<main id="main"></main>
+<div id="panel">
+  <textarea id="note-input" rows="2" placeholder="Añade una nota (opcional)..."></textarea>
+  <div id="rec-status"><span class="rec-dot"></span><span id="rec-time">0:00</span></div>
+  <div class="mic-wrap">
+    <button id="mic-btn">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z"/>
+        <path d="M19 10v1a7 7 0 0 1-14 0v-1"/>
+        <line x1="12" y1="19" x2="12" y2="22"/>
+        <line x1="8" y1="22" x2="16" y2="22"/>
+      </svg>
+    </button>
+  </div>
+  <div id="mic-hint">Toca para grabar · Toca de nuevo para guardar</div>
+</div>
+<script>
+let entries=[];let mediaRecorder=null;let audioChunks=[];let recordingTimer=null;let recordingSeconds=0;let isRecording=false;let currentAudio=null;let currentPlayId=null;let stream=null;
+try{const s=localStorage.getItem('diario-voz');if(s)entries=JSON.parse(s);}catch(e){}
+function save(){try{localStorage.setItem('diario-voz',JSON.stringify(entries));}catch(e){}}
+function fmtTime(ts){const d=new Date(ts);return d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}
+function fmtDate(ts){const d=new Date(ts);return d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
+function fmtDur(s){const m=Math.floor(s/60),sec=Math.floor(s%60);return m+':'+String(sec).padStart(2,'0');}
+function renderEntries(){
+  const main=document.getElementById('main');
+  const q=(document.getElementById('search-input').value||'').toLowerCase();
+  const filtered=q?entries.filter(e=>(e.note||'').toLowerCase().includes(q)):entries;
+  if(entries.length===0){main.innerHTML='<div class="empty"><div class="empty-icon">🎙</div><p>Tu diario está vacío.<br>Graba tu primera nota de voz.</p></div>';return;}
+  if(filtered.length===0){main.innerHTML=`<div class="empty"><div class="empty-icon">🔍</div><p>No hay notas con "${q}"</p></div>`;return;}
+  const groups={};
+  filtered.forEach(e=>{const k=new Date(e.timestamp).toDateString();if(!groups[k])groups[k]=[];groups[k].push(e);});
+  const dates=Object.keys(groups).sort((a,b)=>new Date(b)-new Date(a));
+  let html='';
+  dates.forEach(dk=>{
+    html+=`<div class="date-header">${fmtDate(new Date(dk))}</div>`;
+    groups[dk].forEach(e=>{
+      html+=`<div class="entry" id="entry-${e.id}">
+        <div class="entry-header">
+          <span class="entry-time">${fmtTime(e.timestamp)}</span>
+          <div class="entry-actions">
+            <button class="icon-btn" onclick="startEdit('${e.id}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+            <button class="icon-btn" onclick="deleteEntry('${e.id}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6"/><path d="M8,6V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2v2"/></svg></button>
+          </div>
+        </div>
+        <div class="player">
+          <button class="play-btn${currentPlayId===e.id?' active':''}" id="play-${e.id}" onclick="togglePlay('${e.id}')">
+            ${currentPlayId===e.id?'<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>':'<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>'}
+          </button>
+          <div class="player-mid">
+            <svg width="100%" height="18" viewBox="0 0 120 18" preserveAspectRatio="none">${[4,10,16,22,28,34,40,46,52,58,64,70,76,82,88,94,100,106,112,118].map((x,i)=>{const hs=[5,12,8,16,6,14,10,18,7,15,9,13,11,16,8,14,10,12,6,8];const h=hs[i%hs.length];const y=(18-h)/2;return`<rect x="${x-1}" y="${y}" width="2.5" height="${h}" rx="1.2" fill="${currentPlayId===e.id?'#c8a882':'#4a3d32'}"/>`;}).join('')}</svg>
+            <div class="progress-bar"><div class="progress-fill" id="prog-${e.id}"></div></div>
+          </div>
+          <span class="entry-duration">${fmtDur(e.duration)}</span>
+        </div>
+        <div id="note-area-${e.id}">${e.note?`<div class="entry-note">${escHtml(e.note)}</div>`:''}</div>
+      </div>`;
+    });
+  });
+  main.innerHTML=html;
+}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function toggleSearch(){const wrap=document.getElementById('search-wrap');const visible=wrap.classList.toggle('visible');if(visible)document.getElementById('search-input').focus();else{document.getElementById('search-input').value='';renderEntries();}}
+const audios={};
+function togglePlay(id){
+  const entry=entries.find(e=>e.id===id);if(!entry)return;
+  if(currentPlayId===id){audios[id].pause();currentPlayId=null;renderEntries();return;}
+  if(currentPlayId&&audios[currentPlayId])audios[currentPlayId].pause();
+  currentPlayId=id;
+  if(!audios[id]){
+    audios[id]=new Audio(entry.audioData);
+    audios[id].ontimeupdate=()=>{const p=document.getElementById('prog-'+id);if(p&&audios[id].duration)p.style.width=(audios[id].currentTime/audios[id].duration*100)+'%';};
+    audios[id].onended=()=>{currentPlayId=null;const p=document.getElementById('prog-'+id);if(p)p.style.width='0%';renderEntries();};
+  }
+  audios[id].play();renderEntries();
+}
+function startEdit(id){
+  const entry=entries.find(e=>e.id===id);if(!entry)return;
+  const area=document.getElementById('note-area-'+id);
+  area.innerHTML=`<textarea class="edit-area" id="edit-${id}" rows="3">${entry.note||''}</textarea><div class="edit-btns"><button class="btn-save" onclick="saveEdit('${id}')">Guardar</button><button class="btn-cancel" onclick="renderEntries()">Cancelar</button></div>`;
+  document.getElementById('edit-'+id).focus();
+}
+function saveEdit(id){const val=document.getElementById('edit-'+id).value.trim();entries=entries.map(e=>e.id===id?{...e,note:val}:e);save();renderEntries();}
+function deleteEntry(id){if(!confirm('¿Eliminar esta nota?'))return;if(currentPlayId===id&&audios[id])audios[id].pause();if(currentPlayId===id)currentPlayId=null;delete audios[id];entries=entries.filter(e=>e.id!==id);save();renderEntries();}
+const micBtn=document.getElementById('mic-btn');
+const recStatus=document.getElementById('rec-status');
+const recTimeEl=document.getElementById('rec-time');
+const noteInput=document.getElementById('note-input');
+const micHint=document.getElementById('mic-hint');
+micBtn.addEventListener('click',()=>{if(!isRecording)startRecording();else stopRecording();});
+async function startRecording(){
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}
+  catch(err){alert('No se pudo acceder al micrófono.\n\nEn Safari: Ajustes > Safari > Micrófono → Permitir');return;}
+  const mimeType=['audio/mp4','audio/aac','audio/webm',''].find(m=>!m||MediaRecorder.isTypeSupported(m))||'';
+  const opts=mimeType?{mimeType}:{};
+  mediaRecorder=new MediaRecorder(stream,opts);audioChunks=[];
+  mediaRecorder.ondataavailable=e=>{if(e.data&&e.data.size>0)audioChunks.push(e.data);};
+  mediaRecorder.start(200);isRecording=true;recordingSeconds=0;
+  micBtn.classList.add('recording');noteInput.style.display='none';recStatus.style.display='block';
+  micHint.textContent='Toca de nuevo para guardar';
+  recordingTimer=setInterval(()=>{recordingSeconds++;recTimeEl.textContent=fmtDur(recordingSeconds);},1000);
+}
+function stopRecording(){
+  if(!mediaRecorder)return;clearInterval(recordingTimer);
+  mediaRecorder.onstop=()=>{
+    const mimeType=mediaRecorder.mimeType||'audio/webm';
+    const blob=new Blob(audioChunks,{type:mimeType});
+    const reader=new FileReader();
+    reader.onloadend=()=>{
+      const entry={id:Date.now().toString(),timestamp:Date.now(),duration:recordingSeconds,audioData:reader.result,note:noteInput.value.trim()};
+      entries.unshift(entry);save();noteInput.value='';renderEntries();
+    };
+    reader.readAsDataURL(blob);
+    if(stream)stream.getTracks().forEach(t=>t.stop());
+  };
+  mediaRecorder.stop();isRecording=false;micBtn.classList.remove('recording');
+  noteInput.style.display='block';recStatus.style.display='none';
+  micHint.textContent='Toca para grabar · Toca de nuevo para guardar';
+}
+renderEntries();
+</script>
+</body>
+</html>
